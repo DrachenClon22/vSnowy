@@ -5,6 +5,9 @@
  * For more details on building Java & JVM projects, please refer to https://docs.gradle.org/9.8.1/userguide/building_java_projects.html in the Gradle documentation.
  */
 
+group = "com.drachenclon"
+version = "1.0.0"
+
 plugins {
     // Apply the application plugin to add support for building a CLI application in Java.
     application
@@ -13,6 +16,10 @@ plugins {
 repositories {
     // Use Maven Central for resolving dependencies.
     mavenCentral()
+
+    maven("https://repo.papermc.io/repository/maven-public/") {
+        name = "papermc"
+    }
 }
 
 dependencies {
@@ -23,12 +30,18 @@ dependencies {
 
     // This dependency is used by the application.
     implementation(libs.guava)
+
+    compileOnly("com.velocitypowered:velocity-api:4.4.1-SNAPSHOT")
+
+    annotationProcessor(
+        "com.velocitypowered:velocity-api:4.4.1-SNAPSHOT"
+    )
 }
 
 // Apply a specific Java toolchain to ease working on different environments.
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(25)
     }
 }
 
@@ -40,4 +53,8 @@ application {
 tasks.named<Test>("test") {
     // Use JUnit Platform for unit tests.
     useJUnitPlatform()
+}
+
+tasks.withType<JavaCompile> {
+    options.encoding = "UTF-8"
 }
