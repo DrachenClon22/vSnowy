@@ -73,7 +73,7 @@ public class WinterPacketListener extends PacketListenerAbstract {
             event.getUser().sendPacket(new WrapperPlayServerChangeGameState(
                     WrapperPlayServerChangeGameState.Reason.BEGIN_RAINING, 0f));
             event.getUser().sendPacket(new WrapperPlayServerChangeGameState(
-                    WrapperPlayServerChangeGameState.Reason.RAIN_LEVEL_CHANGE, 1.0f));
+                    WrapperPlayServerChangeGameState.Reason.RAIN_LEVEL_CHANGE, 0.4f));
         });
     }
 
@@ -87,7 +87,7 @@ public class WinterPacketListener extends PacketListenerAbstract {
 
         // Если сервер пытается обнулить силу дождя — принудительно ставим 1.0f
         if (packet.getReason() == WrapperPlayServerChangeGameState.Reason.RAIN_LEVEL_CHANGE) {
-            packet.setValue(1.0f);
+            packet.setValue(0.4f);
             packet.write();
         }
     }
