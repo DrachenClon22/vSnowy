@@ -9,10 +9,9 @@ group = "com.drachenclon"
 version = "1.0.0"
 
 plugins {
-    // Apply the application plugin to add support for building a CLI application in Java.
-    application
+    java
+    id("com.gradleup.shadow") version "9.2.2"
 }
-
 repositories {
     // Use Maven Central for resolving dependencies.
     mavenCentral()
@@ -30,17 +29,11 @@ dependencies {
 
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
-    // This dependency is used by the application.
-    implementation(libs.guava)
-
     compileOnly("com.velocitypowered:velocity-api:4.4.1-SNAPSHOT")
 
-    annotationProcessor(
-        "com.velocitypowered:velocity-api:4.4.1-SNAPSHOT"
-    )
-    implementation(
-        "com.github.retrooper:packetevents-velocity:2.15.1"
-    )
+    annotationProcessor("com.velocitypowered:velocity-api:4.4.1-SNAPSHOT")
+    implementation("com.github.retrooper:packetevents-velocity:2.15.1")
+    implementation("org.xerial:sqlite-jdbc:3.51.1.0")
 }
 
 // Apply a specific Java toolchain to ease working on different environments.
@@ -49,12 +42,6 @@ java {
         languageVersion = JavaLanguageVersion.of(25)
     }
 }
-
-application {
-    // Define the main class for the application.
-    mainClass = "vsnowy.App"
-}
-
 tasks.named<Test>("test") {
     // Use JUnit Platform for unit tests.
     useJUnitPlatform()
@@ -62,4 +49,13 @@ tasks.named<Test>("test") {
 
 tasks.withType<JavaCompile> {
     options.encoding = "UTF-8"
+}
+
+tasks.shadowJar {
+    archiveClassifier.set("")
+    mergeServiceFiles()
+}
+
+tasks.build {
+    dependsOn(tasks.shadowJar)
 }
