@@ -1,6 +1,7 @@
 
 package vsnowy;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.SQLException;
 
@@ -20,6 +21,7 @@ import com.velocitypowered.api.proxy.ProxyServer;
 
 import io.github.retrooper.packetevents.velocity.factory.VelocityPacketEventsBuilder;
 import vsnowy.command.SnowCommand;
+import vsnowy.config.WinterConfig;
 import vsnowy.packet.WeatherPacketHandler;
 import vsnowy.packet.WinterPacketListener;
 
@@ -38,6 +40,7 @@ public class VelocityTemplate {
     private final Path dataDirectory;
 
     private WeatherPacketHandler weatherPacketHandler;
+    private WinterConfig winterConfig;
 
     @Inject
     public VelocityTemplate(
@@ -54,6 +57,12 @@ public class VelocityTemplate {
 
     @Subscribe
     public void onProxyInitialization(ProxyInitializeEvent event) {
+        try {
+            this.winterConfig = WinterConfig.load(dataDirectory);
+        } catch (IOException e) {
+            logger.error("Failed to load vSnowy configuration", e);
+            throw new RuntimeException(e);
+        }
 
         try {
             this.weatherPacketHandler = new WeatherPacketHandler(dataDirectory);
@@ -74,7 +83,7 @@ public class VelocityTemplate {
         PacketEvents.getAPI().load();
 
         PacketEvents.getAPI().getEventManager().registerListener(
-            new WinterPacketListener(server, pluginContainer, weatherPacketHandler)
+            new WinterPacketListener(server, pluginContainer, weatherPacketHandler, winterConfig)
         );
 
         PacketEvents.getAPI().init();

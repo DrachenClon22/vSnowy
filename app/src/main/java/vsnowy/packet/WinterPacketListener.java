@@ -21,73 +21,75 @@ import com.github.retrooper.packetevents.protocol.world.chunk.palette.DataPalett
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerChangeGameState;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerChunkData;
 import com.velocitypowered.api.plugin.PluginContainer;
+import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
+import vsnowy.config.WinterConfig;
 
 public class WinterPacketListener extends PacketListenerAbstract {
 
     private final ProxyServer server;
     private final PluginContainer pluginContainer;
     private final WeatherPacketHandler weatherPacketHandler;
+    private final WinterConfig winterConfig;
 
     public WinterPacketListener(
             ProxyServer server,
             PluginContainer pluginContainer,
-            WeatherPacketHandler weatherPacketHandler
-    ) {
+            WeatherPacketHandler weatherPacketHandler,
+            WinterConfig winterConfig) {
         super(PacketListenerPriority.NORMAL);
         this.server = server;
         this.pluginContainer = pluginContainer;
         this.weatherPacketHandler = weatherPacketHandler;
+        this.winterConfig = winterConfig;
     }
 
     @Override
     public void onPacketSend(PacketSendEvent event) {
-
         UUID playerId = event.getUser().getUUID();
+
+        if (event.getPacketType() == PacketType.Play.Server.JOIN_GAME) {
+            if (hasSnowEnabled(playerId)) {
+                handlePlayerJoin(event.getUser());
+            }
+            return;
+        }
+
+        Player player = event.getPlayer();
+        if (player == null || player.getCurrentServer().isEmpty() || !isEnabledFor(playerId)) {
+            return;
+        }
 
         // Данные чанков
         if (event.getPacketType() == PacketType.Play.Server.CHUNK_DATA) {
-            try {
-                if (weatherPacketHandler.getSnow(playerId.toString())) {
-                    makeChunkWinter(event);
-                }
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
+            makeChunkWinter(event);
         }
 
-        // 1. При входе в мир (JOIN_GAME) включаем осадки и ставим максимальную
-        // интенсивность (1.0f)
-        if (event.getPacketType() == PacketType.Play.Server.JOIN_GAME) {
-            try {
-                if (weatherPacketHandler.getSnow(playerId.toString())) {
-                    handlePlayerJoin(event.getUser());
-                }
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-        }
-
-        // 2. Перехватываем погодные пакеты от бэкенд-сервера
+        // Перехватываем погодные пакеты от бэкенд-сервера
         if (event.getPacketType() == PacketType.Play.Server.CHANGE_GAME_STATE) {
-            try {
-                if (weatherPacketHandler.getSnow(playerId.toString())) {
-                    handlePlayerWeather(event);
-                }
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
+            handlePlayerWeather(event);
+        }
+    }
+
+    private boolean isEnabledFor(UUID playerId) {
+        return winterConfig.isEnabledOn(server.getPlayer(playerId)
+                .flatMap(Player::getCurrentServer)
+                .map(connection -> connection.getServerInfo().getName()))
+                && hasSnowEnabled(playerId);
+    }
+
+    private boolean hasSnowEnabled(UUID playerId) {
+        try {
+            return weatherPacketHandler.getSnow(playerId.toString());
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
         }
     }
 
     private void handlePlayerJoin(User user) {
         server.getScheduler().buildTask(pluginContainer, () -> {
-            try {
-                if (!weatherPacketHandler.getSnow(user.getUUID().toString())) {
-                    return;
-                }
-            } catch (SQLException e) {
-                e.printStackTrace();
+            if (!isEnabledFor(user.getUUID())) {
                 return;
             }
 
