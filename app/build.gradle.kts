@@ -17,6 +17,8 @@ repositories {
     // Use Maven Central for resolving dependencies.
     mavenCentral()
 
+    maven { url = uri("https://repo.codemc.io/repository/maven-releases/") }
+    maven { url = uri("https://repo.codemc.io/repository/maven-snapshots/") }
     maven("https://repo.papermc.io/repository/maven-public/") {
         name = "papermc"
     }
@@ -35,6 +37,9 @@ dependencies {
 
     annotationProcessor(
         "com.velocitypowered:velocity-api:4.4.1-SNAPSHOT"
+    )
+    implementation(
+        "com.github.retrooper:packetevents-velocity:2.15.1"
     )
 }
 
