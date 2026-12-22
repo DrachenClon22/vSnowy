@@ -1,9 +1,8 @@
 
 package vsnowy.packet;
 
-import java.time.LocalDate;
+import java.sql.SQLException;
 import java.util.Arrays;
-import java.util.Map;
 import java.util.UUID;
 
 import com.github.retrooper.packetevents.event.PacketListenerAbstract;
@@ -11,7 +10,6 @@ import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
 import com.github.retrooper.packetevents.protocol.player.ClientVersion;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
-import com.github.retrooper.packetevents.util.Vector2i;
 import com.github.retrooper.packetevents.protocol.world.biome.Biome;
 import com.github.retrooper.packetevents.protocol.world.biome.Biomes;
 import com.github.retrooper.packetevents.protocol.world.chunk.BaseChunk;
@@ -19,13 +17,15 @@ import com.github.retrooper.packetevents.protocol.world.chunk.Column;
 import com.github.retrooper.packetevents.protocol.world.chunk.impl.v_1_18.Chunk_v1_18;
 import com.github.retrooper.packetevents.protocol.world.chunk.palette.DataPalette;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerChangeGameState;
-import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerChunkBiomes;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerChunkData;
 
 public class WinterPacketListener extends PacketListenerAbstract {
 
-    public WinterPacketListener() {
+    private final WeatherPacketHandler weatherPacketHandler;
+
+    public WinterPacketListener(WeatherPacketHandler weatherPacketHandler) {
         super(PacketListenerPriority.NORMAL);
+        this.weatherPacketHandler = weatherPacketHandler;
     }
 
     @Override
@@ -35,18 +35,36 @@ public class WinterPacketListener extends PacketListenerAbstract {
 
         // Данные чанков
         if (event.getPacketType() == PacketType.Play.Server.CHUNK_DATA) {
-            makeChunkWinter(event);
+            try {
+                if (weatherPacketHandler.getSnow(playerId.toString())) {
+                    makeChunkWinter(event);
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
         }
 
         // 1. При входе в мир (JOIN_GAME) включаем осадки и ставим максимальную
         // интенсивность (1.0f)
         if (event.getPacketType() == PacketType.Play.Server.JOIN_GAME) {
-            handlePlayerJoin(event);
+            try {
+                if (weatherPacketHandler.getSnow(playerId.toString())) {
+                    handlePlayerJoin(event);
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
         }
 
         // 2. Перехватываем погодные пакеты от бэкенд-сервера
         if (event.getPacketType() == PacketType.Play.Server.CHANGE_GAME_STATE) {
-            handlePlayerWeather(event);
+            try {
+                if (weatherPacketHandler.getSnow(playerId.toString())) {
+                    handlePlayerWeather(event);
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
         }
     }
 
