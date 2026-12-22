@@ -73,7 +73,9 @@ public class VelocityTemplate {
 
         PacketEvents.getAPI().load();
 
-        PacketEvents.getAPI().getEventManager().registerListener(new WinterPacketListener(weatherPacketHandler));
+        PacketEvents.getAPI().getEventManager().registerListener(
+            new WinterPacketListener(server, pluginContainer, weatherPacketHandler)
+        );
 
         PacketEvents.getAPI().init();
 

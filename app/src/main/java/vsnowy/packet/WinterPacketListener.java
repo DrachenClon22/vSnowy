@@ -4,11 +4,13 @@ package vsnowy.packet;
 import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
 import com.github.retrooper.packetevents.protocol.player.ClientVersion;
+import com.github.retrooper.packetevents.protocol.player.User;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.world.biome.Biome;
 import com.github.retrooper.packetevents.protocol.world.biome.Biomes;
@@ -18,13 +20,23 @@ import com.github.retrooper.packetevents.protocol.world.chunk.impl.v_1_18.Chunk_
 import com.github.retrooper.packetevents.protocol.world.chunk.palette.DataPalette;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerChangeGameState;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerChunkData;
+import com.velocitypowered.api.plugin.PluginContainer;
+import com.velocitypowered.api.proxy.ProxyServer;
 
 public class WinterPacketListener extends PacketListenerAbstract {
 
+    private final ProxyServer server;
+    private final PluginContainer pluginContainer;
     private final WeatherPacketHandler weatherPacketHandler;
 
-    public WinterPacketListener(WeatherPacketHandler weatherPacketHandler) {
+    public WinterPacketListener(
+            ProxyServer server,
+            PluginContainer pluginContainer,
+            WeatherPacketHandler weatherPacketHandler
+    ) {
         super(PacketListenerPriority.NORMAL);
+        this.server = server;
+        this.pluginContainer = pluginContainer;
         this.weatherPacketHandler = weatherPacketHandler;
     }
 
@@ -49,7 +61,7 @@ public class WinterPacketListener extends PacketListenerAbstract {
         if (event.getPacketType() == PacketType.Play.Server.JOIN_GAME) {
             try {
                 if (weatherPacketHandler.getSnow(playerId.toString())) {
-                    handlePlayerJoin(event);
+                    handlePlayerJoin(event.getUser());
                 }
             } catch (SQLException e) {
                 e.printStackTrace();
@@ -68,13 +80,22 @@ public class WinterPacketListener extends PacketListenerAbstract {
         }
     }
 
-    private static void handlePlayerJoin(PacketSendEvent event) {
-        event.getTasksAfterSend().add(() -> {
-            event.getUser().sendPacket(new WrapperPlayServerChangeGameState(
+    private void handlePlayerJoin(User user) {
+        server.getScheduler().buildTask(pluginContainer, () -> {
+            try {
+                if (!weatherPacketHandler.getSnow(user.getUUID().toString())) {
+                    return;
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+                return;
+            }
+
+            user.sendPacket(new WrapperPlayServerChangeGameState(
                     WrapperPlayServerChangeGameState.Reason.BEGIN_RAINING, 0f));
-            event.getUser().sendPacket(new WrapperPlayServerChangeGameState(
+            user.sendPacket(new WrapperPlayServerChangeGameState(
                     WrapperPlayServerChangeGameState.Reason.RAIN_LEVEL_CHANGE, 0.4f));
-        });
+        }).delay(1, TimeUnit.SECONDS).schedule();
     }
 
     private static void handlePlayerWeather(PacketSendEvent event) {
